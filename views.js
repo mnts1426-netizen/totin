@@ -3210,13 +3210,15 @@ window.views = {
       )
     )
       return;
-    if (window.store.restoreBackup(index)) {
-      logAudit("استعادة نسخة احتياطية", "");
-      alert("تمت الاستعادة.");
-      navigateTo("settings");
-    } else {
-      alert("تعذّرت الاستعادة.");
-    }
+    Promise.resolve(window.store.restoreBackup(index)).then((ok) => {
+      if (ok) {
+        logAudit("استعادة نسخة احتياطية", "");
+        alert("تمت الاستعادة.");
+        navigateTo("settings");
+      } else {
+        alert("تعذّرت الاستعادة.");
+      }
+    });
   },
 
   forceUpload() {

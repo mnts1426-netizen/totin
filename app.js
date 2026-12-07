@@ -621,6 +621,8 @@ function sizeBasedAttendanceCutoff() {
 
 // أرشفة السجلات الأقدم من الحدّ الحيّ (الإدارة والمشرفون، مرة كل جلسة، عند تجاوز عتبة)
 function maybeArchiveAttendance(force) {
+  // البنية الجديدة (سجل لكل وثيقة) لا حدّ لحجمها: لا حاجة للأرشفة بسبب الحجم
+  if (window.store && window.store.mode && window.store.mode() === "v4") return;
   if (__attArchiveCheckedThisSession && !force) return;
   if (!state.currentUser || (state.currentUser.role !== "admin" && state.currentUser.role !== "supervisor")) return;
   if (!window.store || !window.store.firstSyncDone()) return;
@@ -867,6 +869,17 @@ function initApp() {
       } catch (e) {
         console.warn(e);
       }
+      // صيانة دورية للحفظ (جهاز مدير/مشرف): تجديد اللقطة التي تجهّز الأجهزة الجديدة بقراءات قليلة
+      try {
+        if (
+          window.store.maintain &&
+          state.currentUser &&
+          (state.currentUser.role === "admin" || state.currentUser.role === "supervisor")
+        )
+          window.store.maintain();
+      } catch (e) {
+        console.warn(e);
+      }
       if (state.currentUser) {
         const stillValid = findAccountById(state.currentUser.id);
         if (!stillValid) {
@@ -888,6 +901,15 @@ function initApp() {
     });
   }
 
+  // البيانات المحلية تُقرأ من IndexedDB (غير متزامن): نكمل بعد جاهزيتها
+  const ready =
+    window.store && typeof window.store.whenReady === "function"
+      ? window.store.whenReady()
+      : Promise.resolve();
+  ready.then(continueInitApp, continueInitApp);
+}
+
+function continueInitApp() {
   if (!state.reviewDate) state.reviewDate = todayStr();
   applyAccessLinkParams();
   sweepAutoAbsence();

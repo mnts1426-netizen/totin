@@ -665,6 +665,8 @@ body {
   line-height: 1;
   white-space: nowrap;
   overflow: hidden;
+  /* إنزال الاسم قليلاً داخل الإطار (طلب الإدارة) */
+  padding-top: 2.2cqw;
 }
 
 .designed-card .dc-name.dc-name-2l {

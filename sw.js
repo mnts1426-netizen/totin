@@ -4,12 +4,13 @@
  * يجب أن يبقى هذا الملف في جذر الموقع بجانب index.html
  */
 
-const CACHE_NAME = "totin-platform-v7";
+const CACHE_NAME = "totin-platform-v8";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
   "./data.js",
+  "./store-legacy.js",
   "./store.js",
   "./views.js",
   "./app.js",
