@@ -1258,7 +1258,9 @@ function handleLoginSubmit(programId) {
     alert(
       state.portalMode === "staff"
         ? "بيانات الدخول غير صحيحة. يرجى التأكد من رقم الجوال أو رقم الهوية."
-        : "بيانات الدخول غير صحيحة. الطالب يدخل باسم المستخدم المكتوب في بطاقته.",
+        : state.portalMode === "student"
+          ? "بيانات الدخول غير صحيحة. الطالب يدخل باسم المستخدم المكتوب في بطاقته، وولي الأمر برقم جواله."
+          : "بيانات الدخول غير صحيحة. الطالب يدخل باسم المستخدم المكتوب في بطاقته، وولي الأمر برقم جواله، والمشرف والإدارة برقم الجوال أو الهوية.",
     );
     return;
   }
@@ -1311,6 +1313,12 @@ function handleLoginSubmit(programId) {
     return;
   }
 
+  // الدخول موحّد: البرنامج يُحدَّد تلقائياً (المشرف: أول برنامج مكلّف به)
+  if (user.role === "supervisor" && !isProgramActive(programId)) {
+    const mine = (user.assignedPrograms || []).find((p) => isProgramActive(p));
+    if (mine) programId = mine;
+  }
+
   state.currentUser = user;
   state.currentRole = user.role;
   state.currentProgramId = isProgramActive(programId)
@@ -1354,6 +1362,7 @@ function logoutUser() {
     .forEach((m) => m.remove());
   state.currentUser = null;
   state.currentRole = null;
+  state.portalStep = "welcome";
   window.__seenNotifInit = false;
   window.__seenNotifIds = new Set();
   hideAppControls();
@@ -1459,7 +1468,11 @@ function navigateTo(viewName) {
   try {
     switch (viewName) {
       case "portal":
-        contentArea.innerHTML = window.views.renderPortalView();
+        // الدخول موحّد: من سجّل دخوله يعود للرئيسية بدل شاشة الدخول
+        if (state.currentUser) {
+          state.currentView = "home";
+          contentArea.innerHTML = window.views.renderHome(state.currentUser);
+        } else contentArea.innerHTML = window.views.renderPortalView();
         break;
       case "home":
         contentArea.innerHTML = window.views.renderHome(state.currentUser);

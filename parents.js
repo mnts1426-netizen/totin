@@ -100,7 +100,8 @@ window.parents = (function () {
 
     state.currentUser = parent;
     state.currentRole = "parent";
-    state.currentProgramId = isProgramActive(programId) ? programId : firstActiveProgramId();
+    const kidProg = (kids.find((k) => k && isProgramActive(k.currentProgramId)) || {}).currentProgramId;
+    state.currentProgramId = isProgramActive(programId) ? programId : kidProg || firstActiveProgramId();
     closeModal("login-modal");
     showAppControls(parent);
     updateNotificationsBadge();

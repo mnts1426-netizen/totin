@@ -164,61 +164,91 @@ window.views = {
         `;
   },
 
-  // 2. شاشة بوابة اختيار البرامج
+  // 2. شاشة الدخول الموحّد: نموذج واحد للجميع، والبرنامج يُحدَّد تلقائياً بعد الدخول
   renderPortalView() {
-    // في رابط الطلاب الخاص ببرنامج محدد لا يُعرض إلا ذلك البرنامج، وفي غيره تُعرض كل البرامج
-    const visiblePrograms =
-      state.portalMode === "student" && state.lockedProgramId
-        ? getListedPrograms().filter((p) => p.id === state.lockedProgramId)
-        : getListedPrograms();
-
+    if (state.portalStep !== "form") return this.renderWelcomeView();
     const modeNote =
       state.portalMode === "staff"
-        ? "بوابة المشرفين والإدارة — اختر البرنامج الذي تريد الدخول إليه"
+        ? "بوابة المشرفين والإدارة"
         : state.portalMode === "student"
-          ? "بوابة الطلاب — الدخول إلى برنامجك"
-          : "اختر البرنامج للمتابعة";
+          ? "بوابة الطلاب وأولياء الأمور"
+          : "";
+    const idLabel =
+      state.portalMode === "staff"
+        ? "رقم الجوال أو رقم الهوية:"
+        : state.portalMode === "student"
+          ? "اسم المستخدم (للطالب) أو رقم الجوال (لولي الأمر):"
+          : "اسم المستخدم أو رقم الجوال أو رقم الهوية:";
+    const lockedPid = state.lockedProgramId ? escHtml(state.lockedProgramId) : "";
 
     return `
-            <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-8 max-w-4xl mx-auto my-4 sm:my-8 border-t-4 border-t-[#D4A359]">
-                <div class="text-center mb-5 sm:mb-7">
-                    <p class="text-xs sm:text-sm font-bold text-slate-500">${modeNote}</p>
+            <div class="bg-white rounded-3xl border border-slate-200 shadow-sm max-w-md mx-auto my-6 sm:my-10 overflow-hidden border-t-4 border-t-[#D4A359]">
+                <div class="bg-[#0B2533] text-white p-5 sm:p-6 text-center border-b border-[#D4A359]">
+                    ${modeNote ? `<span class="bg-[#D4A359] text-[#0B2533] text-[10px] font-black px-2.5 py-0.5 rounded-full mb-2 inline-block">${modeNote}</span>` : ""}
+                    <h2 class="font-black text-lg sm:text-xl leading-snug">تسجيل الدخول للمنصة الالكترونية</h2>
                 </div>
-                <div class="grid grid-cols-1 ${visiblePrograms.length === 1 ? "max-w-sm mx-auto" : "md:grid-cols-3"} gap-5">
-                    ${visiblePrograms
-                      .map((prog) => {
-                        const closed = !!prog.isClosed;
-                        return `
-                        <div class="rounded-3xl border-2 ${closed ? "border-slate-200 bg-slate-50/60" : "border-slate-200 hover:border-[#D4A359] bg-white hover:shadow-md"} p-6 sm:p-8 flex flex-col justify-between space-y-6 transition-all text-center relative overflow-hidden group">
-                            <div class="absolute top-0 left-0 right-0 h-1 ${closed ? "bg-slate-300" : "bg-[#D4A359]/40 group-hover:bg-[#D4A359]"} transition-all"></div>
-                            <div class="py-4">
-                                <h3 class="text-2xl sm:text-3xl font-black ${closed ? "text-slate-400" : "text-[#0B2533]"} mb-2">${prog.name}</h3>
-                                <div class="w-10 h-1 ${closed ? "bg-slate-300" : "bg-[#D4A359]"} rounded-full mx-auto"></div>
-                                ${
-                                  closed
-                                    ? `<div class="mt-3 inline-flex items-center gap-1.5 bg-slate-200 text-slate-600 text-[11px] font-black px-3 py-1 rounded-full">
-                                        <i class="fa-solid fa-lock text-[10px]"></i> البرنامج مغلق حالياً
-                                       </div>`
-                                    : ""
-                                }
-                            </div>
+                <form id="portal-login-form" onsubmit="event.preventDefault(); handleLoginSubmit('${lockedPid}');" class="p-5 sm:p-7 space-y-4 text-xs sm:text-sm">
+                    <div>
+                        <label for="login-phone" class="block font-bold text-slate-700 mb-1.5">${idLabel}</label>
+                        <input id="login-phone" required inputmode="numeric" autocomplete="username" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-bold text-slate-800 focus:outline-none focus:border-[#D4A359]" placeholder="${state.portalMode === "staff" ? "05xxxxxxxx" : "مثال: 1005"}">
+                    </div>
+                    <div>
+                        <label for="login-pass" class="block font-bold text-slate-700 mb-1.5">كلمة المرور:</label>
+                        <input id="login-pass" type="password" autocomplete="current-password" placeholder="اكتب كلمة المرور" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-bold text-slate-800 focus:outline-none focus:border-[#D4A359]">
+                    </div>
+                    <div class="pt-1">
+                        <button type="submit" class="w-full py-3 bg-[#0B2533] hover:bg-[#D4A359] hover:text-[#0B2533] text-white font-black rounded-2xl text-sm transition shadow-sm flex items-center justify-center">
+                            <span>دخول</span><i class="fa-solid fa-arrow-left mr-2 text-xs"></i>
+                        </button>
+                        <button type="button" onclick="views.showPortalStep('welcome')" class="w-full mt-2 py-2 text-slate-500 hover:text-[#0B2533] font-bold text-xs transition">
+                            <i class="fa-solid fa-arrow-right ml-1 text-[10px]"></i> رجوع
+                        </button>
+                    </div>
+                </form>
+            </div>
+        `;
+  },
 
-                            <div>
-                                <button ${closed ? "disabled" : `onclick="selectProgramPath('${prog.id}')"`} class="w-full py-3 font-black rounded-2xl text-xs sm:text-sm transition shadow-sm flex items-center justify-center ${closed ? "bg-slate-200 text-slate-400 cursor-not-allowed" : "bg-[#0B2533] hover:bg-[#D4A359] hover:text-[#0B2533] text-white"}">
-                                    ${
-                                      closed
-                                        ? `<i class="fa-solid fa-lock ml-2 text-xs"></i><span>الدخول مغلق</span>`
-                                        : `<span>دخول برنامج ${prog.name}</span><i class="fa-solid fa-arrow-left mr-2 text-xs"></i>`
-                                    }
-                                </button>
-                            </div>
-                        </div>
-                    `;
-                      })
-                      .join("")}
+  // شاشة الترحيب قبل نموذج الدخول
+  renderWelcomeView() {
+    const progs = getListedPrograms().filter((p) => !p.isClosed);
+    return `
+            <div class="bg-white rounded-3xl border border-slate-200 shadow-sm max-w-xl mx-auto my-6 sm:my-10 overflow-hidden border-t-4 border-t-[#D4A359] text-center">
+                <div class="p-6 sm:p-10 space-y-5">
+                    <div class="flex items-center justify-center gap-4">
+                        <img src="logo15.png" alt="مركز مشكاة" class="h-14 sm:h-20 w-auto object-contain" onerror="this.style.display='none'">
+                        <div class="h-10 sm:h-14 w-px bg-slate-200"></div>
+                        <img src="logo16.png" alt="توطين العلم" class="h-16 sm:h-24 w-auto object-contain" onerror="this.style.display='none'">
+                    </div>
+                    <div>
+                        <h2 class="text-2xl sm:text-3xl font-black text-[#0B2533]">المنصة الالكترونية</h2>
+                        <div class="w-12 h-1 bg-[#D4A359] rounded-full mx-auto mt-3"></div>
+                    </div>
+                    <p class="text-sm sm:text-base font-bold text-slate-500 leading-relaxed">أهلاً بك في منصة متابعة البرامج العلمية<br>الحضور والدرجات والمهام والتواصل في مكان واحد</p>
+                    ${
+                      progs.length
+                        ? `<div class="flex flex-wrap justify-center gap-2">${progs
+                            .map((p) => `<span class="bg-[#F8F3EA] text-[#0B2533] border border-[#D4A359]/40 text-xs font-black px-3 py-1.5 rounded-full">${escHtml(p.name)}</span>`)
+                            .join("")}</div>`
+                        : ""
+                    }
+                    <button onclick="views.showPortalStep('form')" class="w-full sm:w-auto sm:px-14 py-3.5 bg-[#0B2533] hover:bg-[#D4A359] hover:text-[#0B2533] text-white font-black rounded-2xl text-sm sm:text-base transition shadow-sm inline-flex items-center justify-center">
+                        <span>تسجيل الدخول</span><i class="fa-solid fa-arrow-left mr-2 text-xs"></i>
+                    </button>
                 </div>
             </div>
         `;
+  },
+
+  showPortalStep(step) {
+    state.portalStep = step === "form" ? "form" : "welcome";
+    navigateTo("portal");
+    if (state.portalStep === "form") {
+      setTimeout(() => {
+        const el = document.getElementById("login-phone");
+        if (el) el.focus();
+      }, 0);
+    }
   },
 
   // 3. نافذة تسجيل الدخول للبرنامج المحدد
